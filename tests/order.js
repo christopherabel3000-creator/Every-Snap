@@ -1,0 +1,1 @@
+module.exports = ["util", "data", "attrs", "rules", "world", "season", "squad", "match", "play", "mine", "kicks", "talk", "box", "career", "scenes", "honors", "money", "life", "recruit", "college", "pro", "agenda", "legacy", "events1", "events2", "events3"].map(f => `js/${f}.js`);

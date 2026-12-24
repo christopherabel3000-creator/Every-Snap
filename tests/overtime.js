@@ -1,0 +1,10 @@
+// College overtime from the 2nd period on: must go for two in the 2nd, then one two-point play each
+const fs = require("fs"), { ev } = require("./rig.js"); const n = +(process.argv[2] || 300);
+const chk = fs.readFileSync(__dirname + "/careerbot.js", "utf8").split("\n").slice(0, 2).join("\n");
+ev(chk + `
+rig("c5","QB",70);var FAIL=[],CNT={},EX=[],MAX=0;const cn=k=>{CNT[k]=(CNT[k]||0)+1};const OP=divIds("FBS").filter(i=>tm(i).cls==="P4"&&i!=="c5");
+function ot(pos,i,from,kind){rig("c5",pos,69);RS=3000+i*57;const hm=i%2,a=OP[i%OP.length];newMatch({g:hm?["c5",a,null,null,"",0]:[a,"c5",null,null,"",0],sw:1});M.my.share=null;M.sc=[21,21];M.qs=[[7,7,7,0],[7,7,7,0]];M.q=4;M.t=0;M.out=[];startOT();if(from>1){M.ot=from;M.otd.first=i%4<2?0:1;M.otd.n=1;M.sum=["x"];otSeries(M.otd.first)}runMatch();let k=0,L=[];while(M.ph!=="end"&&k++<300){M.out.forEach(x=>chk(x,"ot"));const two=!!M.two;const b=bot(kind);L.push(M.out.join(" ")+" ["+M.dec.o.find(x=>x.k===b).l+"]");answer(b)}L.push(M.out.join(" "));if(k>=300)FAIL.push("endless");
+ if(M.sc[0]===M.sc[1])FAIL.push("ended tied");if(M.two)FAIL.push("still on");const S=[0,1].map(t=>sum(M.qs[t]));if(S[0]!==M.sc[0]||S[1]!==M.sc[1])FAIL.push("quarters "+JSON.stringify(M.qs)+M.sc);const l=M.sum[M.sum.length-1];if(M.sum.length>1&&!l.endsWith(M.sc[0]+" to "+M.sc[1]+"."))FAIL.push("list: "+l+" vs "+M.sc);M.sum.slice(1).forEach(x=>chk(x,"list"));MAX=Math.max(MAX,M.ot);cn("ended in overtime "+Math.min(M.ot,9));cn("choices");if(from>=3&&EX.length<${+(process.argv[3] || 5)}&&M.ot>3-0)EX.push(pos+": "+L.join("\\n    > ")+"\\n    list: "+M.sum.slice(1).join(" // ")+" | final "+M.sc);}
+`);
+for (const p of ["QB", "RB", "WR", "OT", "DE", "LB", "CB", "S", "K", "DT", "TE", "IOL"]) for (const f of [1, 2, 3]) ev(`for(let i=0;i<${Math.round(n / 12)};i++)ot("${p}",i,${f},i%2?"auto":"smart")`);
+console.log(ev("JSON.stringify(CNT)"), "longest", ev("MAX")); console.log("problems:", ev("FAIL.length?FAIL.slice(0,10).join('\\n'):'none'"), "odd text:", ev("ODD.length?ODD.join('\\n'):'none'")); console.log(ev("EX.join('\\n')"));

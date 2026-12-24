@@ -1,0 +1,17 @@
+// The events that rarely come up, forced: a ten-year pro with a family, a foundation, a restaurant, a house
+// and a rival, and then every event at every stage whether or not its moment has come.
+const load = require("./load.js"), fs = require("fs"), path = require("path"); const c = load(require("./order.js")), ev = s => c.__get(s); ev(fs.readFileSync(path.join(__dirname, "careerbot.js"), "utf8"));
+ev(`
+var STOPAT = null; var newYear2 = newYear; newYear = function () { newYear2(); if (STOPAT && STOPAT()) throw Error("STOP"); };
+function runTo(pos, seed, f) { STOPAT = f; try { career(pos, "good", seed); } catch (e) { if (e.message !== "STOP") throw e; } STOPAT = null; G.cur = null; G.q = []; }
+var ERR = [], N = 0, RES = {};
+function every(ids) { const snap = JSON.stringify(G), rs = RS; const back = () => { G = JSON.parse(snap); M = G.m; relink(); };
+  for (const e of EV) { if (!e.s.split(" ").includes(G.stage) || ids && !ids.includes(e.id)) continue; let x; try { x = e.x ? e.x() : {}; } catch (q) { ERR.push(e.id + " details: " + q.message); continue; }
+    let L = 0; try { chk(typeof e.h === "function" ? e.h(x) : e.h, e.id); [].concat(e.t(x)).forEach(t => chk(t, e.id)); L = evOpts(e, x).length; } catch (q) { ERR.push(e.id + " text: " + q.message); back(); continue; }
+    for (let i = 0; i < L; i++) for (let k = 0; k < 6; k++) { back(); RS = rs + k * 977 + i; try { const x2 = JSON.parse(JSON.stringify(x)), o = evOpts(e, x2)[i], r = o[1](x2); chk(o[0], e.id); if (typeof r !== "string" || !r) ERR.push(e.id + " " + i + ": no text"); else { chk(r, e.id); (RES[e.id] = RES[e.id] || new Set()).add(r); } N++; if (![G.$.cash, G.mor, G.en, G.fame].every(Number.isFinite)) ERR.push(e.id + " " + i + ": bad number"); } catch (q) { ERR.push(e.id + " " + i + ": " + q.message); } }
+    back(); } }
+`);
+const setup = `G.rel.par = { n: "Naomi", g: "f", j: "a teacher", v: 70, st: "married", y: absW() - 400, kids: 2, kn: ["Iris", "Amy"], kb: [absW() - 420, absW() - 30], ew: absW() - 380 }; G.fl.fnd = 1; G.fl.dog = absW() - 200; G.fl.due = absW(); G.fl.mv = absW() - 2; G.$.biz = { n: "Deandre's restaurant", v: 80000, w: absW() - 60 }; G.$.own = { v: 1250000, bal: 800000, pay: 1500, up: {}, k: "house" }; G.$.home = "house"; G.$.live = "high"; G.$.cash = 2500000; G.fame = 60; G.$.car = "new"; G.$.carW = absW() - 50; G.ed.cred = 5; G.ed.deg = null;`;
+for (const [pos, seed] of [["QB", 31], ["OT", 5], ["K", 8]]) { ev(`runTo("${pos}", ${seed}, () => inPro() && G.exp >= 8 && !!G.team && !onPS()); ${setup} every(); G.rel.par.g = "m"; G.rel.par.n = "Marcus"; every(["baby", "born", "move", "counsel", "propose", "wedd", "jobfar", "nites", "inlaw", "parbz", "quiet", "spotl"]); G.rel.par.st = "dating"; every(["move", "propose", "jobfar"]); G.rel.par.st = "engaged"; every(["wedd"]);`); }
+for (const [st, seed] of [["hs", 3], ["col", 4]]) ev(`runTo("WR", ${seed}, () => G.stage === "${st}" && G.yr >= 3 && !!G.team); G.$.cash = 9000; G.fame = 40; G.fl.dog = absW() - 60; G.rel.par = ${st === "col" ? `{ n: "Naomi", g: "f", j: "pre-law", v: 80, st: "dating", y: absW() - 100, kids: 1, kn: ["Iris"], kb: [absW() - 10] }` : "null"}; every();`);
+console.log(ev(`"events tried " + Object.keys(RES).length + " of " + EV.length + ", choices run " + N + "\\nerrors " + ERR.length + "\\n" + [...new Set(ERR)].slice(0, 40).join("\\n") + "\\nodd " + ODD.length + "\\n" + ODD.slice(0, 30).join("\\n") + "\\nnot tried: " + EV.filter(e => !RES[e.id]).map(e => e.id).join(" ")`));
