@@ -35,3 +35,6 @@ The tests run in Node with nothing to install, for example:
 - `node tests/relink.js`: saves and loads in the middle of games
 - `node tests/twopoint.js 60`: two-point tries
 - `node tests/overtime.js 60 0`: college overtime
+- `node tests/sideline.js 30`: you're told when you come off the field, and no pass interference without a pass
+- `node tests/growth.js QB,RB,WR,TE,OT,IOL,DE,DT,LB,CB,S,K 40`: how fast the same work improves each position
+- `node tests/balance.js 10`: careers at every position up to the third pro season, side by side (slow: about eight seconds a career)

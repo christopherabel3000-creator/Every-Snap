@@ -59,13 +59,16 @@ function playOn(k) { answer(k); if (M.ph === "end") endGame(); }
 function instinctOn(u) { autoPlay(u); if (M.ph === "end") endGame(); }
 // Every position on one scale: 0 is an average starter at your level, .22 is one a dozen points better.
 // [what an average starter's plays come out to, how steeply it rises] by level, measured by tests/grades.js and
-// then moved a little to match whole careers (tests/careers.js)
+// then moved a little to match whole careers (tests/balance.js), halfway between a player on instinct and one who
+// always takes the best-looking choice, so good decisions are worth as much at every position
 const GADJ = {
-  QB: { hs: [.091, 2.4], col: [.112, 2.5], pro: [.135, 2.5] }, RB: { hs: [.203, 1.55], col: [.095, 1.75], pro: [.156, 1.7] }, WR: { hs: [-.046, 1.38], col: [-.075, 1.36], pro: [-.05, 1.4] },
-  TE: { hs: [-.072, 2.4], col: [-.073, 2.4], pro: [-.075, 1.72] }, OT: { hs: [.146, .87], col: [.137, .83], pro: [.076, 1.03] }, IOL: { hs: [.1, .75], col: [.142, .76], pro: [.122, .92] },
-  DE: { hs: [.006, 1], col: [.045, 1.02], pro: [.053, 1.09] }, DT: { hs: [.014, 1.23], col: [.034, 1.27], pro: [.005, 1.48] }, LB: { hs: [-.002, .88], col: [.067, .95], pro: [.092, 1.15] },
-  CB: { hs: [.041, 1.32], col: [.052, 1.23], pro: [.14, 1.34] }, S: { hs: [-.018, 1.63], col: [.003, 1.46], pro: [.063, 2.2] }, K: { hs: [.068, 1.09], col: [.125, 1.3], pro: [.298, 2.5] }
+  QB: { hs: [0.093, 2.4], col: [0.139, 2.5], pro: [0.156, 2.5] }, RB: { hs: [0.145, 1.55], col: [0.102, 1.75], pro: [0.145, 1.7] }, WR: { hs: [-0.082, 1.38], col: [-0.111, 1.36], pro: [-0.070, 1.4] },
+  TE: { hs: [-0.055, 2.4], col: [-0.062, 2.4], pro: [-0.071, 1.72] }, OT: { hs: [0.094, .87], col: [0.109, .83], pro: [0.083, 1.03] }, IOL: { hs: [0.107, .75], col: [0.144, .76], pro: [0.146, .92] },
+  DE: { hs: [-0.009, 1], col: [0.017, 1.02], pro: [0.055, 1.09] }, DT: { hs: [0.010, 1.23], col: [0.039, 1.27], pro: [0.017, 1.48] }, LB: { hs: [0.066, .88], col: [0.069, .95], pro: [0.103, 1.15] },
+  CB: { hs: [0.022, 1.32], col: [0.009, 1.23], pro: [0.112, 1.34] }, S: { hs: [0.022, 1.63], col: [0.021, 1.46], pro: [0.050, 2.2] }, K: { hs: [0.118, 1.09], col: [0.134, 1.3], pro: [0.295, 2.5] }
 };
+// About how many snaps a full game is at each position. Scouts learn as much from a kicker's twelve as from a tackle's fifty-five
+const SNAPN = { QB: 45, RB: 34, WR: 50, TE: 47, OT: 55, IOL: 55, DE: 45, DT: 42, LB: 53, CB: 53, S: 55, K: 12 };
 const gAdj = g => { const [m, k] = GADJ[G.p.pos][inHS() ? "hs" : inPro() ? "pro" : "col"]; return clamp((g - m) * k, -1.5, 1.5); };
 const GRL = [[.42, "A plus"], [.3, "A"], [.21, "A minus"], [.13, "B plus"], [.05, "B"], [-.03, "B minus"], [-.1, "C plus"], [-.18, "C"], [-.27, "C minus"], [-.4, "D"], [-9, "F"]];
 const gradeL = g => wordFor(g, GRL);
@@ -79,9 +82,9 @@ function endGame() {
     x[2] = M.sc[0]; x[3] = M.sc[1]; x[5] = M.ot; keepBox(c.sw); teamResult(r); const T = inPro() && c.sw > DIVCAL.PRO.n ? (S.po = S.po || { g: 0, st: {} }) : S;
     if (sn) { T.g++; addLine(T.st, bx); if (T === S) { if (isStarter()) S.gs++; S.sn += sn; S.gr += g * M.my.gn; S.grn += M.my.gn; const q = G.s.mg = G.s.mg || { g: 0, sn: 0, gr: 0, grn: 0 }; q.g++; q.sn += sn; q.gr += g * M.my.gn; q.grn += M.my.gn; } }
     G.gl.push([c.sw, op, x[4].includes("n") ? 2 : isHome(x) ? 1 : 0, a, b, sn ? r1(g * 100) / 100 : null, sn ? statLine(G.p.pos, bx, 1) : "", sn]);
-    fameUp((FAMEL[tm(G.team).cls] || .25) * FAMEP[G.p.pos] * (sn > 12 ? clamp(g * 2.4 + .2, -.35, 1.5) : 0) * (title ? 3 : big ? 1.8 : 1)); if (G.rec && inHS()) seen(sn / 55 * (big ? 1.5 : 1), g);
+    fameUp((FAMEL[tm(G.team).cls] || .25) * FAMEP[G.p.pos] * (sn > SNAPN[G.p.pos] * .23 ? clamp(g * 2.4 + .2, -.35, 1.5) : 0) * (title ? 3 : big ? 1.8 : 1)); if (G.rec && inHS()) seen(sn / SNAPN[G.p.pos] * (big ? 1.5 : 1), g);
   } else { S.jv++; if (sn) { S.jg = (S.jg || 0) + g; } }
-  if (sn > 5) { const hd = { players: g < 0 ? .5 : 1, hard: g < 0 ? 1.25 : .85, teach: g < 0 && (G.yr < 3 || G.exp < 2) ? .55 : 1, tact: 1 }[coachStyle()] || 1; G.rel.co = clamp(r1(G.rel.co + clamp(g * 10, -3.5, 4.5) * hd * Math.min(1, sn / 30) * (c.jv ? .8 : 1)), 0, 100); G.mor = clamp(G.mor + clamp(g * 6, -3, 4), 0, 100); if (sn > 11 || G.p.pos === "K") lines.push(coachSays(g)); }
+  if (sn > 5) { const hd = { players: g < 0 ? .5 : 1, hard: g < 0 ? 1.25 : .85, teach: g < 0 && (G.yr < 3 || G.exp < 2) ? .55 : 1, tact: 1 }[coachStyle()] || 1; G.rel.co = clamp(r1(G.rel.co + clamp(g * 10, -3.5, 4.5) * hd * Math.min(1, sn / (SNAPN[G.p.pos] * .55)) * (c.jv ? .8 : 1)), 0, 100); G.mor = clamp(G.mor + clamp(g * 6, -3, 4), 0, 100); if (sn > 11 || G.p.pos === "K") lines.push(coachSays(g)); }
   if (M.my.tough) { G.rel.co = clamp(G.rel.co + 2, 0, 100); G.rel.tea = clamp(G.rel.tea + 2, 0, 100); }
   const j = G.p.inj; if (M.my.hurt && j) { j.play = 0; j.w++; lines.push(j.w > 21 ? bigHurt(j) : `The doctors say it's ${injN(j)}. You'll miss about ${plural(j.w - 1, "week")}.`); G.p.dur++; } else if (j) j.play = 0;
   if (title && r) lines.push(r > 0 ? champ() : "So close to a championship."); else if (!c.jv && x[4].includes("k") && r) lines.push(r > 0 ? confChamp() : "So close to a conference title."); else if (big && r < 0 && !x[4].includes("k") && !x[4].includes("b")) lines.push("Your season is over.");

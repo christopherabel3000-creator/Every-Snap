@@ -113,6 +113,7 @@ function newDrive(t, y) {
 // A drive you weren't part of is told in one line
 function closeDrive(how) {
   const d = M.drv; if (!d || d.done) return; d.done = 1; if (how) d.how = how;
+  if (d.on && M.sit) sitTell("end"); M.sit = null;
   // "News from drives you sit out" can be turned off; points are always told
   if (!d.on && G.set.tell === 0 && !["td", "fg", "dtd", "saf"].includes(d.how)) return;
   if ((!d.on || !d.lo) && d.n) { const t = d.on ? driveEnd(d) : driveT(d); if (t) { say(t); if (M.inst) big(t); } }
@@ -128,8 +129,44 @@ function driveT(d) {
 // The end of a drive you were part of, when you were off the field for its last play
 function driveEnd(d) {
   const w = mine(d.t) ? "Your offense" : `The ${nick(d.t)}`, s = mine(d.t);
-  return { td: `${w} ${s ? "finishes" : "finish"} the drive with a touchdown${d.big ? `, ${d.big}` : ""}.`, int: `The drive ends in an interception${d.by ? ` by ${d.by}` : ""}.`, fum: `The drive ends in a fumble.`, downs: `The drive ends on fourth down.`, punt: `${w} ${s ? "punts" : "punt"}.`, dtd: "" }[d.how] || "";
+  return { td: `${w} ${s ? "finishes" : "finish"} the drive with a touchdown${d.big ? `, ${d.big}` : ""}.`, int: `The drive ends in an interception${d.by ? ` by ${d.by}` : ""}.`, fum: `The drive ends in a fumble.`, downs: `The drive ends on fourth down.`, punt: d.kt ? "" : `${w} ${s ? "punts" : "punt"}.`, dtd: "" }[d.how] || "";
 }
+/* ---------- Coming off the field ---------- */
+// You always hear when you leave the field and why. Your unit's side has the ball or is defending it, and you were
+// out there for its last play (M.drv.lo): the punt team comes on, somebody spells you, or the ball changes hands.
+const myUnit = () => G.p.pos !== "K" && !M.my.out && (POS[G.p.pos].side === "o") === (M.pos === M.me);
+// A starter whose day is over in a blowout has been told so once
+const resting = () => !!M.garb[M.me] && M.lu[M.me][G.p.pos].findIndex(x => x.me) < POS[G.p.pos].slots;
+const wasOn = () => !!(M.drv && M.drv.lo && myUnit() && !M.two);
+// Plays you miss in a drive you're part of are kept here until you're back in or the drive is over
+function sitOut(cx) {
+  const d = M.drv; if (!d || cx.me || M.two || !myUnit()) return;
+  if (!M.sit || M.sit.id !== d.id) M.sit = { id: d.id, n: 0, y: M.y, t: "", late: d.on ? 0 : 1, tired: d.on && M.my.en < 32 ? 1 : 0 };
+  M.sit.n++; M.sit.t = "";
+}
+// What happened on a play you watched. Told only if it's the one play you missed
+function sawIt(t) { if (M.sit) M.sit.t = t; }
+// how: "in" when you're going back in, "end" when the drive is over without you
+function sitTell(how) {
+  const s = M.sit; M.sit = null; if (!s || !s.n || !M.drv || s.id !== M.drv.id || resting()) return;
+  const u = mine(M.pos), who = u ? "your offense" : `the ${nick(M.pos)}`, y = M.y - s.y, mv = y > 0 ? `${who} ${u ? "gains" : "gain"} ${yds(y)}` : y < 0 ? `${who} ${u ? "loses" : "lose"} ${yds(-y)}` : `${who} ${u ? "goes" : "go"} nowhere`;
+  if (s.late) { if (how === "in") say(`You go in after ${plural(s.n, "play")}${y > 0 ? `, with ${yds(y)} gained` : ""}.`); return; }
+  const off = s.tired ? "You come off to catch your breath" : "You come off";
+  if (how === "end") return say(`${off} before the end of the drive.`);
+  say(s.n === 1 ? `${off} for a play. ${s.t || capF(mv) + "."}` : `${off} for ${numw(s.n)} plays, and ${mv}.`);
+}
+// The kicking team is coming on. k: "pt" or "fg"
+function kickTeam(k) {
+  const d = M.drv; if (!d || !d.on || !myUnit()) return; const was = d.lo, cov = k === "pt" && M.pos === M.me && coverMan(), u = mine(M.pos); sitTell("in");
+  const at = M.d === 4 ? `${downT()} at ${spotT(M.y)}.` : series() ? "" : `${clockT(M.t)} left.`, w = u ? (k === "pt" ? "Your coach decides to punt" : "Your coach sends out the field goal team") : k === "pt" ? `The ${nick(M.pos)} punt` : `The ${nick(M.pos)} send out their field goal team`;
+  say(`${at} ${w}${was && !cov ? ", and you come off" : ""}.`.trim()); d.kt = 1;
+}
+// The ball changed hands on a play you were in on
+function ballOver(k) {
+  if (!wasOn()) return; const u = mine(M.pos);
+  say(k === "downs" ? (u ? "That's fourth down. They take over, and you come off." : "That's a stop on fourth down. Your team takes over, and you come off.") : u ? "It's their ball, and you come off." : "It's your team's ball, and you come off.");
+}
+
 function rest(n) { M.my.en = Math.min(99, M.my.en + n); }
 
 /* ---------- The clock ---------- */
@@ -222,7 +259,7 @@ function kickTry(t, k, acc, mod, back, seen1) {
   const d = (M.lv === "pro" ? 33 : 20) + back, ok = chance(kickP(d, k, acc, mod));
   st(k, "XA"); if (ok) { st(k, "XM"); addPts(t, 1); }
   else { const s = `The extra point is no good.`; say(s); }
-  if (ok && (k.me || seen1)) say("The extra point is good.");
+  if (ok && (k.me || seen1)) say("The extra point is good."); else if (ok && wasOn()) say("You come off, and the extra point is good.");
   afterTry(t);
 }
 
@@ -312,7 +349,9 @@ function punt(k, o) {
 /* ---------- The coaches ---------- */
 function garbage() {
   M.garbCheck = 0; const late = M.q === 4 && M.t < 540 || M.q === 3 && M.t < 200;
+  const was = M.garb[M.me];
   [0, 1].forEach(t => { M.garb[t] = late && Math.abs(lead(t)) >= (M.q === 3 ? 35 : M.t < 300 ? 21 : 28) ? 1 : 0; });
+  if (M.garb[M.me] !== was && G.p.pos !== "K" && !M.my.out && M.my.sn && M.lu[M.me][G.p.pos].findIndex(x => x.me) < POS[G.p.pos].slots) say(was ? "It isn't over yet. The starters go back in, and so do you." : "The game is out of hand. Your coach takes the starters out, and you with them.");
 }
 function inRange(k, y) { return fgDist(y) <= 25 + .44 * sk(k, "kpw") - 3; }
 function scrimmage() {
@@ -320,8 +359,8 @@ function scrimmage() {
   garbage();
   const t = M.pos, o = 1 - t, k = M.lu[t].K[0], m = lead(t), yg = togoal();
   // Kneel it out
-  if (M.q === 4 && !M.ot && m > 0 && M.d < 4 && M.t <= [118, 78, 40, 4][M.to[o]] - (M.d - 1) * 38) { const s = `${mine(t) ? "Your team kneels" : `The ${nick(t)} kneel`} on it and the clock runs out.`; say(s); logPlay(s); M.t = 0; M.drv.how = ""; M.drv.done = 1; return endQuarter(); }
-  if (M.q === 2 && M.t < 22 && M.y < 45 && !M.ot) { M.t = 0; M.drv.done = 1; return endQuarter(); }
+  if (M.q === 4 && !M.ot && m > 0 && M.d < 4 && M.t <= [118, 78, 40, 4][M.to[o]] - (M.d - 1) * 38) { const s = `${mine(t) ? "Your team kneels" : `The ${nick(t)} kneel`} on it and the clock runs out.`; if (M.sit && M.drv.on) sitTell("end"); say(s); logPlay(s); M.t = 0; M.drv.how = ""; M.drv.done = 1; return endQuarter(); }
+  if (M.q === 2 && M.t < 22 && M.y < 45 && !M.ot) { if (M.sit && M.drv.on) sitTell("end"); if (wasOn()) say(`${mine(t) ? "Your team lets" : `The ${nick(t)} let`} the clock run out on the half.`); M.t = 0; M.drv.done = 1; return endQuarter(); }
   // Last play of a half: a field goal if it helps
   const horn = (M.q === 2 || M.q === 4) && M.t <= 7 && !series();
   if (horn && inRange(k, M.y) && (M.q === 2 || (m <= 0 && m >= -3))) return tryFG(k);
@@ -348,8 +387,8 @@ function goForIt(t, m, yg) {
   if (M.lv === "hs" && !fg && yg < 60) p += .14; if (late && m > 0) p *= .6;
   return chance(clamp(p, 0, .92));
 }
-function tryFG(k) { if (k.me) return askFG(); fieldGoal(k, 0); }
-function tryPunt() { const k = pnter(M.pos); if (k.me) return askPunt(); if (M.pos === M.me && coverMan()) return askCover("pt"); punt(k); }
+function tryFG(k) { if (k.me) return askFG(); kickTeam("fg"); fieldGoal(k, 0); }
+function tryPunt() { const k = pnter(M.pos); if (k.me) return askPunt(); kickTeam("pt"); if (M.pos === M.me && coverMan()) return askCover("pt"); punt(k); }
 
 /* ---------- After a play ---------- */
 // r: { y: yards, stop: clock stops, inc: incomplete, to: turnover {t, y, td}, td, saf, oob, first }
@@ -359,7 +398,7 @@ function finishPlay(r) {
   M.drv.n++; S.pl++; M.cx = null; tireAll();
   const dur = r.inc ? ri(4, 7) : ri(5, 8); let over = tick(dur);
   if (r.to) {
-    S.to++; const nt = 1 - t; closeDrive(r.to.k);
+    S.to++; const nt = 1 - t; if (!r.to.td) ballOver("to"); closeDrive(r.to.k);
     if (r.to.td && !(series() && M.lv === "hs")) return touchdown(nt, null, r.to.k === "int" ? "interception return" : "fumble return");
     if (series()) return otNext(); const ny = clamp(100 - (M.y + r.to.at) + (r.to.ret || 0), 1, 99);
     newDrive(nt, r.to.tb ? 20 : ny); if (over) endQuarter(); return;
@@ -377,7 +416,7 @@ function finishPlay(r) {
   M.tg -= y; let first = false;
   if (M.tg <= 0) { first = true; if (d0 === 3) S.td3++; S.fd++; M.d = 1; M.tg = Math.min(10, togoal()); }
   else M.d++;
-  if (M.d > 4) { closeDrive("downs"); if (series()) return otNext(); newDrive(1 - t, togoal()); if (over) endQuarter(); return; }
+  if (M.d > 4) { ballOver("downs"); closeDrive("downs"); if (series()) return otNext(); newDrive(1 - t, togoal()); if (over) endQuarter(); return; }
   if (over) return endQuarter();
   if (series()) return;
   // The time between plays
@@ -388,7 +427,7 @@ function finishPlay(r) {
   let rg = r.oob || (first && (R.fd === "always" || (R.fd === "late" && late))) ? R.ready : R.run; const hurry = (M.q === 4 && (m < 0 && M.t < 300 || m === 0 && M.t < 130)) || (M.q === 2 && M.t < 110 && M.y > 25) || (M.q === 4 && m < -14);
   if (hurry) rg = R.nh; else if (M.q === 4 && m > 0 && M.t < 420) rg = [R.run[1], R.run[1] + 3];
   let s = ri(rg[0], rg[1]); if (M.jv) s = Math.round(s * .9);
-  if (hurry && M.t <= s + 3 && M.t > 3 && M.d < 4) { s = Math.max(0, M.t - 5); M.d++; }   // a spike to save the last seconds
+  if (hurry && M.t <= s + 3 && M.t > 3 && M.d < 4) { s = Math.max(0, M.t - 5); M.d++; if (M.drv.lo) say(`${mine(t) ? "Your team spikes" : `The ${nick(t)} spike`} the ball to stop the clock.`); }   // a spike to save the last seconds
   if (tick(s)) endQuarter();
 }
 function tireAll() { const c = { QB: .35, K: 0, OT: .75, IOL: .8, WR: .95, TE: .95, RB: 1.25, DE: 1.15, DT: 1.3, LB: .95, CB: .95, S: .85 }[G.p.pos]; if (M.meOn) { M.my.en = Math.max(8, M.my.en - c * (2.2 - G.p.a.sta / 85)); tiredT(); if (!M.noHurt && chance(hurtRate())) M.hurt = rollInjury(); } else rest(.3); M.meOn = 0; }

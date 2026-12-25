@@ -113,10 +113,12 @@ const BUDGET = .95, GROWW = { fast: 1.12, norm: 1, slow: .9 };     // skill poin
 const hhi = pos => { const w = Object.values(POS[pos].w), t = sum(w); return sum(w.map(v => v * v)) / (t * t); };
 // Technique keeps growing long after the body stops, so positions built on it would outgrow the league's
 // other players without this. Measured by tests/growth.js: the same work should carry every position about as far
-const PROG = { QB: .59, RB: 1, WR: 1, TE: .9, OT: .5, IOL: .46, DE: .83, DT: .64, LB: .84, CB: .92, S: .77, K: .34 };
+const PROG = { QB: .672, RB: .92, WR: .936, TE: .778, OT: .563, IOL: .527, DE: .813, DT: .643, LB: .732, CB: .853, S: .737, K: .474 };
+// The same for high school and college, where positions that lean on speed or need many skills fell a little behind
+const GRO = { QB: 1.028, RB: .994, WR: 1.035, TE: .995, OT: .97, IOL: .961, DE: 1.004, DT: .97, LB: 1.009, CB: 1.028, S: .999, K: 1.013 };
 function growthRate() {
   const p = G.p, late = p.back === "late" && inHS() ? 1.28 - .05 * G.yr : 1, m = .84 + clamp(G.mor, 0, 100) * .0027, e = G.en < 45 ? .72 + G.en * .006 : 1, tr = G.$.trainer ? 1.1 : 1;
-  return BUDGET * (inPro() ? PROG[p.pos] : 1) * (.127 / hhi(p.pos)) * (GROWW[G.set.grow] || 1) * facF() * coachF() * m * e * late * tr * (G.fl.camp5 ? 1.05 : 1);
+  return BUDGET * (inPro() ? PROG : GRO)[p.pos] * (.127 / hhi(p.pos)) * (GROWW[G.set.grow] || 1) * facF() * coachF() * m * e * late * tr * (G.fl.camp5 ? 1.05 : 1);
 }
 function trainWeek() {
   const p = G.p, ph = phaseOf(), hurt = p.inj && p.inj.w > 0, B = growthRate(), pl = G.plan, F = fociFor(p.pos), foc = F[pl.f] ? pl.f : "all", e = EFFORT[pl.e], W = POS[p.pos].w;

@@ -77,9 +77,9 @@ function passRate(t) {
 function startPlay() {
   const o = M.pos, d = 1 - o, F = {}; M.my.on = 0;
   OFFP.forEach(p => { F[p] = onField(o, p); }); DEFP.forEach(p => { F[p] = onField(d, p); });
-  M.meOn = M.my.on; if (M.meOn) M.drv.on = 1; M.drv.lo = M.meOn; if (M.two) M.two.on = M.meOn;
+  M.meOn = M.my.on; if (M.meOn && M.sit) sitTell("in"); if (M.meOn) M.drv.on = 1; M.drv.lo = M.meOn; if (M.two) M.two.on = M.meOn;
   const cx = M.cx = { o, F, d, me: M.meOn ? G.p.pos : null };
-  if (preFlag(cx)) return;
+  sitOut(cx); if (preFlag(cx)) return;
   const lbh = k => cx.me === "LB" && cx.d === M.me ? habit("lb", k) : 0, sfh = k => cx.me === "S" && cx.d === M.me ? habit("sf", k) : 0;   // they notice what you keep doing
   const yg = togoal(), pr = clamp(passRate(o) + (lbh("shoot") + lbh("fit") + sfh("fill")) * .14 - (lbh("drop") + sfh("deep")) * .14, .04, .97), pass = chance(pr), s = M.sch[o];
   cx.run = pass ? 0 : 1; cx.sd = chance(.5) ? 1 : 0;
@@ -118,7 +118,7 @@ function preFlag(cx) {
   if (who.me && chance(clamp((myA("dis") - 50) / 70, 0, .75))) return false;   // discipline keeps you out of it
   walkoff(off, off ? P.fs : P.off, 0);
   const s = `Flag on ${who.me ? "you" : lastN(who.n)}: ${t}.`; if (who.me) { gr(-1.4); M.my.pen = (M.my.pen || 0) + 1; }
-  if (M.meOn) { if (M.two) say(twoNote()); say(s); M.out = M.out.filter(Boolean); M.my.sn--; } logPlay(s); M.meOn = 0; M.cx = null; tick(ri(0, 3)); return true;
+  if (M.meOn) { if (M.two) say(twoNote()); say(s); M.out = M.out.filter(Boolean); M.my.sn--; } else sawIt(s); logPlay(s); M.meOn = 0; M.cx = null; tick(ri(0, 3)); return true;
 }
 // Moves the ball for a penalty, never more than half the way to the goal line
 // unless it's a spot foul, and replays the down. auto: a first down with it
@@ -331,6 +331,6 @@ function resolveThrow(cx, m) {
 }
 function interference(cx) {
   const x = cx.x, P = RL().pen, n = P.dpiSpot ? Math.min(P.dpi, Math.max(1, x.d)) : P.dpi, y = Math.min(n, P.dpiSpot ? togoal() - 1 : Math.floor(togoal() / 2)), c = x.c;
-  const s = `Flag: pass interference on ${c.me ? "you" : lastN(c.n)}${x.w.me ? ", who had to hold you" : ""}.${M.two ? "" : ` ${y ? yds(y) : "Half the distance"}${P.dpiAuto ? " and a first down" : ""}.`}`; say(s); logPlay(s); if (c.me) { gr(cx.smart ? -.7 : -1.6); M.my.pen = (M.my.pen || 0) + 1; } if (x.w.me) gr(1);
+  const s = `${c.me && cx.bk2 === "grab" ? "" : `${cx.F.QB[0].me ? "You throw" : lastN(cx.F.QB[0].n) + " throws"} to ${x.w.me ? "you" : lastN(x.w.n)}${ROUTES[x.r] && x.r !== "check" ? ` on the ${ROUTES[x.r].n}` : ""}. `}Flag: pass interference on ${c.me ? "you" : lastN(c.n)}${x.w.me ? ", who had to hold you" : ""}.${M.two ? "" : ` ${y ? yds(y) : "Half the distance"}${P.dpiAuto ? " and a first down" : ""}.`}`; if (cx.me || M.two) say(s); else sawIt(s); logPlay(s); if (c.me) { gr(cx.smart ? -.7 : -1.6); M.my.pen = (M.my.pen || 0) + 1; } if (x.w.me) gr(1);
   if (M.inst && c.me) big(s); M.cx = null; tick(ri(4, 7)); walkoff(0, y, P.dpiAuto, P.dpiSpot); M.drv.n++; M.drv.yd += y; tireAll();
 }

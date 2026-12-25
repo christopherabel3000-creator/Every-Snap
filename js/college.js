@@ -39,7 +39,7 @@ SCENE.love = { skip: () => !!G.set.love, v: () => ({ h: "Away from home", p: ["Y
 const nextDepth = (id, r) => { const l = rosterOf(id, G.y + 1)[G.p.pos], i = l.filter(x => x.o > r).length; return { i, n: l.slice(0, 2) }; };
 const spotNext = (id, r) => { const { i } = nextDepth(id, r), s = POS[G.p.pos].slots; return i < s ? "a starter" : i < s + 2 ? "in the rotation" : "a backup"; };
 // How a college coach would rate you now, from film and numbers
-const filmR = () => { const c = G.cs[G.cs.length - 1]; return ovrX() + 2 + (c && c.gr != null && c.sn > 150 ? clamp(c.gr * 9, -3, 4) : -1); };
+const filmR = () => { const c = G.cs[G.cs.length - 1]; return ovrX() + 2 + (c && c.gr != null && c.sn > SNAPN[G.p.pos] * 2.8 ? clamp(c.gr * 9, -3, 4) : -1); };
 SCENE.meetc = {
   skip: () => !inCol() || G.yr >= 5, open(c) { const r = filmR(), v = colPay(G.team, r); c.v = v; c.was = G.ct.pay; const need = Math.max(v * (.78 + G.rel.co / 420) * (.94 + rnd() * .12), 0), st = v > 1e5 ? 5000 : v > 1e4 ? 1000 : 500; c.of = Math.round(need / st) * st; c.r = r; c.sp = spotNext(G.team, r + 2); c.sch = !G.ct.sch && tm(G.team).cls !== "D3" && nextDepth(G.team, r + 2).i <= POS[G.p.pos].slots + 1 ? 1 : 0; c.t = 0; },
   v(c) { const co = coachOf(G.team, G.y), p = [`The season's over, and Coach ${co.ln} goes through the roster one player at a time. He sees you as ${c.sp} next year.`]; if (c.sch) p.push("And you won't be paying your own way anymore. He slides a scholarship across the desk."); if (c.of > 0) p.push(`The school will pay you ${money(c.of)} for the year${c.was ? c.was === c.of ? ", the same as last year" : `. Last year it was ${money(c.was)}` : ""}.`); p.push("The transfer portal is open this week and this week only."); return { h: "The coach's office", p, o: [["stay", c.of > 0 ? "Stay, on those terms" : "Stay"]].concat(c.of > 0 && c.t < 2 ? [["more", "Ask for more"]] : [], [["portal", "Enter the transfer portal"]]) }; },
@@ -65,8 +65,11 @@ function transfer(id, x) {
 
 /* ---------- Leaving for the pros ---------- */
 // Your draft grade, on the same scale as everyone else in the class
-const dGrade = () => ovrX() - LVL_CUT[tm(G.dr && G.dr.col || G.team).cls] + POSV[G.p.pos] + (G.dr ? G.dr.st : 0) + clamp((filmG() || 0) * 7, -2.5, 3);
-const filmG = () => { const l = G.cs.filter(c => c.lv === "col" && c.sn > 100).slice(-2); return l.length ? avg(l.map(c => c.gr || 0)) : 0; };
+// Your position doesn't make the draft any harder or easier: a rating is worth the same to you at all twelve. (POSV,
+// what teams think of other players' positions, only decides where they go.) No team spends a top-64 pick on a kicker
+const DRV = { QB: .4, RB: .4, WR: .4, TE: .4, OT: .4, IOL: .4, DE: .4, DT: .4, LB: .4, CB: .4, S: .4, K: .4 };
+const dGrade = () => { const v = ovrX() - LVL_CUT[tm(G.dr && G.dr.col || G.team).cls] + DRV[G.p.pos] + (G.dr ? G.dr.st : 0) + clamp((filmG() || 0) * 7, -2.5, 3), l = G.p.pos === "K" ? draftClass() : null; return l && l.length > 64 ? Math.min(v, l[64].g - .1) : v; };
+const filmG = () => { const l = G.cs.filter(c => c.lv === "col" && c.sn > SNAPN[G.p.pos] * 1.9).slice(-2); return l.length ? avg(l.map(c => c.gr || 0)) : 0; };
 const pickAt = g => draftClass().filter(x => x.g > g).length + 1;
 const projT = k => k <= 10 ? "a top-ten pick" : k <= 32 ? "a first-round pick" : k <= 64 ? "a second-round pick" : k <= 100 ? "a third-round pick" : k <= 176 ? "a middle-round pick" : k <= 224 ? "a late-round pick" : k <= 300 ? "a possible free agent signing after the draft" : "not yet a pro prospect";
 SCENE.declare = {

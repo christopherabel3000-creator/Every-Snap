@@ -96,9 +96,9 @@ function qbrb(cx, w) {
 function tell(cx, w, r) {
   if (cx.me && M.two && !M.two.told && !M.inst) say(twoNote());           // you were out there with nothing to decide
   const at = M.two ? "Two-point try: " : `${downT()}, ${spotT(M.y)}: `; let part = ""; const out = outcome(cx, w);
-  if (cx.me) { part = myPart(cx, w); if (part === null) return; } logPlay(at + out);
+  if (cx.me) { part = myPart(cx, w); if (part === null) return; } logPlay(at + out); if (!cx.me) sawIt(out);
   if (!cx.me && !cx.miss && npcHold(cx, w)) return;
-  const extra = lateHit(cx, w, r);
+  const extra = lateHit(cx, w, r); if (extra && !cx.me) sawIt(`${out} ${extra}`);
   if (cx.me) say((part ? part + " " : "") + (cx.miss && !(cx.tk && cx.tk.me) ? pick(["He slips your tackle. ", "You miss him. ", "He runs through your arms. "]) : "") + out);
   if (extra) { say(cx.me ? extra : ""); logPlay(extra); M.out = M.out.filter(Boolean); }
   if (cx.me || w.td) { if (cx.me && M.inst && !M.two && (w.td && (cx.car && cx.car.me || cx.F.QB[0].me) || w.int && (w.by.me || cx.F.QB[0].me) || w.sack && cx.PR.me || (cx.car && cx.car.me && w.y >= 25) || w.fum && w.lost && (cx.fum && cx.fum.me || cx.car && cx.car.me))) big(out); }
@@ -112,4 +112,4 @@ function lateHit(cx, w, r) {
   return `Flag on ${who.me ? "you" : lastN(who.n)}: ${{ dh: "defensive holding", rtp: "roughing the passer", fm: "face mask" }[kind]}${M.two ? "" : `, ${yds(n)}${auto ? " and a first down" : ""}`}.`;
 }
 // Holding away from you, now and then, wipes out a good play
-function npcHold(cx, w) { if (w.int || w.fum || w.sack || !(w.y > 1) || M.two && !w.td || !chance(.05)) return false; const p = pick([...cx.F.OT, ...cx.F.IOL]); logPlay(`Flag: holding on ${lastN(p.n)}.`); M.cx = null; tick(ri(4, 7)); M.drv.n++; tireAll(); walkoff(1, RL().pen.oh, 0); return true; }
+function npcHold(cx, w) { if (w.int || w.fum || w.sack || !(w.y > 1) || M.two && !w.td || !chance(.05)) return false; const p = pick([...cx.F.OT, ...cx.F.IOL]); logPlay(`Flag: holding on ${lastN(p.n)}.`); sawIt(`Flag: holding on ${lastN(p.n)}.`); M.cx = null; tick(ri(4, 7)); M.drv.n++; tireAll(); walkoff(1, RL().pen.oh, 0); return true; }

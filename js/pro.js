@@ -28,7 +28,10 @@ SCENE.showcase = {
 const isK = () => G.p.pos === "K";
 const DRILLK = [["spd", "forty", v => `${forty(v).toFixed(2)} in the forty`], ["jmp", "vertical", v => `a ${vertical(v)}-inch vertical`], ["qck", "shuttle", v => `${shuttle(v).toFixed(2)} in the short shuttle`], ["str", "bench", v => `${plural(benchReps(v), "rep")} on the bench`]];
 const posStd = k => 72 + ((PBASE[G.p.pos] || {})[k] || 0) * .9;
-function drills(adj) { if (isK()) { const m = kickTest((adj || 0) * .5); return { z: clamp((G.p.a.kac - 74) / 9 * .5 + (m.l - 58) / 3.5 * .4 + (m.n - 12.5) * .12, -2.2, 2.4), t: kickTT(m) }; } let z = 0; const t = DRILLK.filter(d => d[0] !== "str" || G.p.pos !== "QB").map(([k, , f]) => { const v = G.p.a[k] + gauss(adj || 0, 1.8); z += clamp((v - posStd(k)) / 8, -2.2, 2.4) * (k === "spd" ? .5 : .24); return f(v); }); return { z, t: andList(t) }; }
+// Everyone runs the same drills, but a lineman who has trained for his job shouldn't lose a round to a stopwatch: this
+// puts an ordinary prospect at about zero at every position
+const DRZ = { QB: .3, RB: .15, WR: 0, TE: -.3, OT: .95, IOL: 1.3, DE: -.05, DT: 1.1, LB: 0, CB: 0, S: .4, K: -.8 };
+function drills(adj) { if (isK()) { const m = kickTest((adj || 0) * .5); return { z: clamp((G.p.a.kac - 74) / 9 * .5 + (m.l - 58) / 3.5 * .4 + (m.n - 12.5) * .12 + DRZ.K, -2.2, 2.4), t: kickTT(m) }; } let z = DRZ[G.p.pos]; const t = DRILLK.filter(d => d[0] !== "str" || G.p.pos !== "QB").map(([k, , f]) => { const v = G.p.a[k] + gauss(adj || 0, 1.8); z += clamp((v - posStd(k)) / 8, -2.2, 2.4) * (k === "spd" ? .5 : .24); return f(v); }); return { z, t: andList(t) }; }
 SCENE.combine = {
   v: () => ({ h: "The combine", p: ["Four days of measuring, medical exams and questions in front of all thirty-two teams. " + (isK() ? "You can kick here, or save it for your school's pro day." : "You can do everything, or skip the running and jumping and do it at your school's pro day.")], o: [["all", isK() ? "Kick for all of them" : "Do every drill"], ["some", "Interviews and medical exams only"]] }),
   a(k) { const D = G.dr; if (k === "all") { const r = drills(D.tr === "spd" ? 1.8 : 0); D.st += clamp(r.z, -1.9, 2.3); D.ran = r.z; tellR(`${capF(r.t)}. ${r.z > 1 ? "The room gets quiet, then loud. You moved up today." : r.z > .1 ? "Good numbers for your position." : r.z > -.7 ? "About what they expected." : isK() ? "They hoped for more. You'll hear about it." : "Slower than they hoped. You'll hear about it."}`); if (r.z > 1) fameUp(1.2); } else { D.st -= .25; tellR("You sit for interviews and let everyone poke at your knees. The " + (isK() ? "footballs" : "stopwatches") + " will wait."); } G.q.unshift({ k: "intv", i: ri(0, INTV.length - 1) }, { k: "intv", i: -1 }); nextItem(); }
@@ -55,7 +58,7 @@ function runDraft() {
   const pool = draftClass().slice(), order = draftOrder(), me = dGrade() - (G.dr.inj || G.p.inj && G.p.inj.w > 8 ? 4 : 0), out = []; let mine = null; const nd = {}; const need = (t, p) => { const k = t + p; return nd[k] == null ? nd[k] = teamNeed(t, p) : nd[k]; };
   for (let k = 0; k < 224; k++) {
     const t = order[k % 32], cand = pool.slice(0, 6); if (!cand.length) break; let b = 0, bv = -99; cand.forEach((x, i) => { const v = x.g + need(t, x.p) * .9 + gauss(0, .5); if (v > bv) { bv = v; b = i; } });
-    if (!mine && me + need(t, G.p.pos) * .9 + (G.dr.int["p" + t] || 0) * .45 + gauss(0, .7) >= bv) { mine = { k: k + 1, rd: Math.floor(k / 32) + 1, t }; out.push({ skip: 1 }); nd[t + G.p.pos] = -1.2; continue; }
+    if (!mine && (k >= 64 || !isK()) && me + need(t, G.p.pos) * .9 + (G.dr.int["p" + t] || 0) * .45 + gauss(0, .7) >= bv) { mine = { k: k + 1, rd: Math.floor(k / 32) + 1, t }; out.push({ skip: 1 }); nd[t + G.p.pos] = -1.2; continue; }
     const x = pool.splice(b, 1)[0]; out.push(x); nd[t + x.p] = need(t, x.p) - 1;
   }
   return { out, mine, order };
@@ -122,7 +125,7 @@ SCENE.call = { skip: () => !!G.team, v: c => ({ h: "The phone rings", p: [`The $
 function psWeek() { if (!G.ct || G.ct.k !== "ps") return; const hurt = depthNPC().length < rosterOf(G.team, G.y)[G.p.pos].length, i = depthNPC().filter(x => x.o > ovrX() + 1).length; if (chance((hurt ? .3 : .05) + (i < POS[G.p.pos].slots ? .3 : i < PROQ[G.p.pos] - 1 ? .08 : 0) + (G.rel.co - 50) / 400)) { G.ct = { k: "vet", i: 0, yrs: 1, sal: [minSal(G.exp)], bonus: 0, gy: 0, w: absW() }; setDepth(true); tline(`Called up to the ${tNick(G.team)} active roster.`); fx({ mor: 12 }); qMsg("Called up", `The equipment man hangs your jersey in a real locker. You're on the active roster, at ${money(minSal(G.exp) / 18)} a week.`, depthText()); } }
 
 /* ---------- New deals ---------- */
-const effO = () => { const c = G.cs[G.cs.length - 1]; return ovrX() + (c && c.lv === "pro" && c.sn > 250 && c.gr != null ? clamp(c.gr * 9, -3, 4.5) : -.5); };   // how the league sees you: talent, moved by the last film
+const effO = () => { const c = G.cs[G.cs.length - 1]; return ovrX() + (c && c.lv === "pro" && c.sn > SNAPN[G.p.pos] * 4.7 && c.gr != null ? clamp(c.gr * 9, -3, 4.5) : -.5); };   // how the league sees you: talent, moved by the last film
 const starLine = p => avg(Array.from({ length: 32 }, (_, i) => { const l = rosterOf("p" + i, G.y)[p]; return avg(l.slice(0, POS[p].slots).map(x => x.o)); }));
 function vetDeal(aav, y, bonusF, gy) { const min = minSal(G.exp), T = Math.max(aav, min) * y, b = aav > min * 1.6 ? rnd$(T * bonusF) : 0, left = T - b, w = Array.from({ length: y }, (_, i) => 1 + i * .12), tw = sum(w); return { k: "vet", i: 0, yrs: y, sal: w.map((v, i) => Math.max(minSal(G.exp + i), rnd$(left * v / tw))), bonus: b, gy, w: 0 }; }
 const yrsFor = () => { const l = PEAK[G.p.pos] - G.p.age; return l > 4 ? ri(4, 5) : l > 1 ? ri(3, 4) : l > -2 ? ri(2, 3) : l > -4 ? ri(1, 2) : 1; };

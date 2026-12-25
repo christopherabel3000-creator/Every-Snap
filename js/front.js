@@ -1,7 +1,7 @@
 // Every Snap: the title screen, making a player, choosing a school, saves, settings and names.
 "use strict";
 
-const VERSION = "1.3";
+const VERSION = "1.4";
 const slotT = h => `${h.n}, ${posN(h.pos)}, ${h.over ? `retired at ${h.age}` : `${h.age}, ${{ hs: "high school", col: "college", dft: "draft prospect", pro: "pro" }[h.st]}`}${h.tm && !h.over ? `, ${h.tm}` : ""}, rated ${h.o}`;
 const agoT = t => { const m = (Date.now() - t) / 6e4; return !t ? "" : m < 2 ? "just now" : m < 90 ? `${Math.round(m)} minutes ago` : m < 2880 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`; };
 const slotSeen = i => { const h = HEADS[i], c = CST.known[i]; return h && c && cloudSt(i) === "newer" ? c : h || c || null; };
